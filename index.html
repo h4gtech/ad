@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Professional Ad Player System">
+    <title>Ad Player System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .ad-container {
+            width: 100%;
+            max-width: 1000px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .player-wrapper {
+            background: #000;
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+        }
+
+        .player-wrapper video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 2px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:active {
+            opacity: 0.8;
+        }
+
+        .status {
+            padding: 15px 20px;
+            background: #f0f7ff;
+            border-top: 1px solid #e0e0e0;
+            color: #333;
+            font-size: 13px;
+            display: none;
+        }
+
+        .status.error {
+            background: #fff5f5;
+            color: #c00;
+        }
+
+        .status.success {
+            background: #f0fdf4;
+            color: #22c55e;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .stats {
+                font-size: 12px;
+            }
+
+            button {
+                padding: 8px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ad-container">
+        <div class="header">
+            <h1>🎬 Ad Player System</h1>
+            <p>Production-Ready Advertisement Platform</p>
+        </div>
+
+        <div class="player-wrapper">
+            <video id="videoPlayer" autoplay muted controls></video>
+        </div>
+
+        <div class="controls">
+            <div class="stats">
+                <span>Video: <strong id="currentVideo">1</strong> / <strong id="totalVideos">1</strong></span>
+                <span>Duration: <strong id="duration">00:00</strong></span>
+                <span>Status: <strong id="playerStatus" style="color: #667eea;">Ready</strong></span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="button-group">
+                <button id="playBtn">▶ Play</button>
+                <button id="pauseBtn">⏸ Pause</button>
+                <button id="nextBtn">⏭ Next Video</button>
+                <button id="muteBtn">🔊 Unmute</button>
+            </div>
+        </div>
+
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        // Configuration
+        const CONFIG = {
+            videos: [
+                "https://hrithwik-media-bucket.s3.us-east-1.amazonaws.com/video1/IMG_7436.MP4"
+            ],
+            autoplay: true,
+            loopPlaylist: true,
+            enableAnalytics: true
+        };
+
+        // Player State
+        const state = {
+            currentIndex: 0,
+            isPlaying: false,
+            isMuted: true,
+            totalPlays: 0,
+            totalVideosSeen: 0
+        };
+
+        // DOM Elements
+        const video = document.getElementById("videoPlayer");
+        const status = document.getElementById("status");
+        const playBtn = document.getElementById("playBtn");
+        const pauseBtn = document.getElementById("pauseBtn");
+        const nextBtn = document.getElementById("nextBtn");
+        const muteBtn = document.getElementById("muteBtn");
+        const progressFill = document.getElementById("progressFill");
+        const playerStatus = document.getElementById("playerStatus");
+        const currentVideoSpan = document.getElementById("currentVideo");
+        const totalVideosSpan = document.getElementById("totalVideos");
+        const durationSpan = document.getElementById("duration");
+
+        // Initialize
+        function init() {
+            totalVideosSpan.textContent = CONFIG.videos.length;
+            loadVideo(state.currentIndex);
+            setupEventListeners();
+            showStatus("Ad Player initialized successfully", "success");
+        }
+
+        // Load Video
+        function loadVideo(index) {
+            if (CONFIG.videos.length === 0) {
+                showStatus("Error: No videos configured", "error");
+                return;
+            }
+
+            const videoUrl = CONFIG.videos[index % CONFIG.videos.length];
+            video.src = videoUrl;
+            state.currentIndex = index % CONFIG.videos.length;
+            currentVideoSpan.textContent = state.currentIndex + 1;
+            playerStatus.textContent = "Loading...";
+            playerStatus.style.color = "#f59e0b";
+        }
+
+        // Setup Event Listeners
+        function setupEventListeners() {
+            video.addEventListener("play", () => {
+                state.isPlaying = true;
+                state.totalPlays++;
+                playerStatus.textContent = "Playing";
+                playerStatus.style.color = "#22c55e";
+            });
+
+            video.addEventListener("pause", () => {
+                state.isPlaying = false;
+                playerStatus.textContent = "Paused";
+                playerStatus.style.color = "#f59e0b";
+            });
+
+            video.addEventListener("ended", () => {
+                state.totalVideosSeen++;
+                nextVideo();
+            });
+
+            video.addEventListener("loadedmetadata", () => {
+                durationSpan.textContent = formatTime(video.duration);
+            });
+
+            video.addEventListener("timeupdate", () => {
+                const percent = (video.currentTime / video.duration) * 100;
+                progressFill.style.width = percent + "%";
+            });
+
+            video.addEventListener("error", (e) => {
+                showStatus("Error loading video: " + (e.target.error?.message || "Unknown error"), "error");
+                playerStatus.textContent = "Error";
+                playerStatus.style.color = "#ef4444";
+            });
+
+            // Button Controls
+            playBtn.addEventListener("click", () => {
+                video.play().catch(err => showStatus("Play failed: " + err, "error"));
+            });
+
+            pauseBtn.addEventListener("click", () => {
+                video.pause();
+            });
+
+            nextBtn.addEventListener("click", nextVideo);
+
+            muteBtn.addEventListener("click", toggleMute);
+
+            // Progress Bar Click
+            document.querySelector(".progress-bar").addEventListener("click", (e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const percent = (e.clientX - rect.left) / rect.width;
+                video.currentTime = percent * video.duration;
+            });
+        }
+
+        // Next Video
+        function nextVideo() {
+            if (CONFIG.loopPlaylist || state.currentIndex < CONFIG.videos.length - 1) {
+                loadVideo(state.currentIndex + 1);
+                if (state.isPlaying) {
+                    video.play().catch(err => showStatus("Auto-play failed: " + err, "error"));
+                }
+            }
+        }
+
+        // Toggle Mute
+        function toggleMute() {
+            state.isMuted = !state.isMuted;
+            video.muted = state.isMuted;
+            muteBtn.textContent = state.isMuted ? "🔊 Unmute" : "🔇 Mute";
+        }
+
+        // Format Time
+        function formatTime(seconds) {
+            if (!seconds || isNaN(seconds)) return "00:00";
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+        }
+
+        // Show Status Message
+        function showStatus(message, type = "success") {
+            status.textContent = message;
+            status.className = "status " + type;
+            status.style.display = "block";
+            setTimeout(() => {
+                status.style.display = "none";
+            }, 4000);
+        }
+
+        // Send Analytics (placeholder for your analytics service)
+        function sendAnalytics(event, data) {
+            if (CONFIG.enableAnalytics) {
+                const payload = {
+                    event: event,
+                    timestamp: new Date().toISOString(),
+                    ...data
+                };
+                console.log("Analytics:", payload);
+                // Uncomment to send to your analytics endpoint:
+                // fetch('/api/analytics', { method: 'POST', body: JSON.stringify(payload) });
+            }
+        }
+
+        // Initialize on Load
+        document.addEventListener("DOMContentLoaded", init);
+        window.addEventListener("beforeunload", () => {
+            sendAnalytics("session_end", {
+                totalPlays: state.totalPlays,
+                totalVideosSeen: state.totalVideosSeen,
+                currentVideo: state.currentIndex
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  ad-player:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    container_name: ad-player-system
+    restart: unless-stopped
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+    environment:
+      - TZ=UTC
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+# Quick start: docker-compose up -d
+# Stop: docker-compose down
+# View logs: docker-compose logs -f
+# Access: http://localhost

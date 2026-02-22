@@ -1,0 +1,28 @@
+{
+  "name": "ad-player-system",
+  "version": "1.0.0",
+  "description": "Production-ready HTML5 video advertisement player system",
+  "main": "index.html",
+  "scripts": {
+    "start": "http-server -p 8080 -o",
+    "serve": "python -m http.server 8000 --directory .",
+    "deploy:vercel": "vercel",
+    "deploy:netlify": "netlify deploy --prod"
+  },
+  "keywords": [
+    "video",
+    "player",
+    "advertisement",
+    "ad-system",
+    "streaming",
+    "html5"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

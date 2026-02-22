@@ -1,0 +1,31 @@
+[build]
+command = "echo 'Static site - no build needed'"
+publish = "."
+
+[[redirects]]
+from = "/*"
+to = "/index.html"
+status = 200
+
+[context.production]
+[context.production.environment]
+ANALYTICS = "true"
+
+[context.deploy-preview]
+[context.deploy-preview.environment]
+ANALYTICS = "true"
+
+[context.branch-deploy]
+[context.branch-deploy.environment]
+ANALYTICS = "true"
+
+# Custom headers for video caching and CORS
+[[headers]]
+for = "/*.html"
+[headers.values]
+Cache-Control = "public, max-age=3600"
+
+[[headers]]
+for = "/*.mp4"
+[headers.values]
+Cache-Control = "public, max-age=86400"
